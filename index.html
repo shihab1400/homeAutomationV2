@@ -1,0 +1,1191 @@
+<!DOCTYPE html>
+<html lang="en">
+   <head>
+      <meta charset="UTF-8" />
+      <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+      <title>Smart Home Control (MQTT)</title>
+      <style>
+         * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+         }
+
+         :root {
+            --bg-primary: #f8fafc;
+            --bg-secondary: #ffffff;
+            --bg-tertiary: #f1f5f9;
+            --text-primary: #1e293b;
+            --text-secondary: #64748b;
+            --accent: #3b82f6;
+            --accent-hover: #2563eb;
+            --success: #10b981;
+            --danger: #ef4444;
+            --border: #e2e8f0;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+         }
+
+         [data-theme="dark"] {
+            --bg-primary: #0f172a;
+            --bg-secondary: #1e293b;
+            --bg-tertiary: #334155;
+            --text-primary: #f8fafc;
+            --text-secondary: #cbd5e1;
+            --accent: #60a5fa;
+            --accent-hover: #3b82f6;
+            --success: #34d399;
+            --danger: #f87171;
+            --border: #475569;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3);
+            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.3);
+         }
+
+         body {
+            font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            transition: var(--transition);
+            min-height: 100vh;
+         }
+
+         .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+         }
+
+         .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 3rem;
+            padding: 1.5rem 0;
+            border-bottom: 1px solid var(--border);
+         }
+
+         .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+         }
+
+         .logo-icon {
+            width: 2.5rem;
+            height: 2.5rem;
+            background: linear-gradient(135deg, var(--accent), var(--accent-hover));
+            border-radius: 0.75rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 1.25rem;
+         }
+
+         .logo-text {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--text-primary);
+         }
+
+         .header-controls {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+         }
+
+         .theme-toggle {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 2rem;
+            padding: 0.5rem;
+            cursor: pointer;
+            transition: var(--transition);
+            box-shadow: var(--shadow);
+         }
+
+         .theme-toggle:hover {
+            transform: translateY(-1px);
+            box-shadow: var(--shadow-lg);
+         }
+
+         .theme-toggle-btn {
+            background: none;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 1.5rem;
+            cursor: pointer;
+            transition: var(--transition);
+            color: var(--text-secondary);
+            font-weight: 500;
+         }
+
+         .theme-toggle-btn.active {
+            background: var(--accent);
+            color: white;
+            transform: scale(1.05);
+         }
+
+         .btn {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 0.75rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.875rem;
+         }
+
+         .btn-primary {
+            background: var(--accent);
+            color: white;
+         }
+
+         .btn-secondary {
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+            border: 1px solid var(--border);
+         }
+
+         .btn-danger {
+            background: var(--danger);
+            color: white;
+         }
+
+         .btn:hover {
+            transform: translateY(-1px);
+            box-shadow: var(--shadow);
+         }
+
+         /* Login Page Styles */
+         .login-container {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, var(--accent), var(--accent-hover));
+         }
+
+         .login-box {
+            background: var(--bg-secondary);
+            border-radius: 2rem;
+            padding: 3rem;
+            box-shadow: var(--shadow-lg);
+            width: 100%;
+            max-width: 400px;
+            border: 1px solid var(--border);
+         }
+
+         .login-header {
+            text-align: center;
+            margin-bottom: 2rem;
+         }
+
+         .login-header h1 {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            color: var(--text-primary);
+         }
+
+         .login-header p {
+            color: var(--text-secondary);
+         }
+
+         .form-group {
+            margin-bottom: 1.5rem;
+         }
+
+         .form-label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+            color: var(--text-primary);
+         }
+
+         .form-input {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            border: 2px solid var(--border);
+            border-radius: 0.75rem;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            transition: var(--transition);
+            font-size: 1rem;
+         }
+
+         .form-input:focus {
+            outline: none;
+            border-color: var(--accent);
+         }
+
+         .form-checkbox {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-bottom: 1.5rem;
+         }
+
+         .form-checkbox input {
+            width: 1.25rem;
+            height: 1.25rem;
+            accent-color: var(--accent);
+         }
+
+         .error-message {
+            color: var(--danger);
+            font-size: 0.875rem;
+            margin-top: 0.5rem;
+            text-align: center;
+         }
+
+         /* Change Password Page Styles */
+         .change-password-container {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+         }
+
+         .change-password-box {
+            background: var(--bg-secondary);
+            border-radius: 2rem;
+            padding: 3rem;
+            box-shadow: var(--shadow-lg);
+            width: 100%;
+            max-width: 500px;
+            border: 1px solid var(--border);
+         }
+
+         .status-bar {
+            background: var(--bg-secondary);
+            border-radius: 1rem;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+         }
+
+         .status-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+         }
+
+         .status-item {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+         }
+
+         .status-icon {
+            width: 2.5rem;
+            height: 2.5rem;
+            border-radius: 0.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: white;
+         }
+
+         .status-icon.connected {
+            background: var(--success);
+         }
+
+         .status-icon.info {
+            background: var(--accent);
+         }
+
+         .status-text h3 {
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+         }
+
+         .status-text p {
+            font-size: 1.125rem;
+            font-weight: 600;
+            color: var(--text-primary);
+         }
+
+         .controls-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+         }
+
+         .switch-card {
+            background: var(--bg-secondary);
+            border-radius: 1.5rem;
+            padding: 2rem;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+            transition: var(--transition);
+            position: relative;
+            overflow: hidden;
+         }
+
+         .switch-card:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-lg);
+         }
+
+         .switch-card::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--accent), var(--accent-hover));
+            opacity: 0;
+            transition: var(--transition);
+         }
+
+         .switch-card.active::before {
+            opacity: 1;
+         }
+
+         .switch-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 1.5rem;
+         }
+
+         .switch-info h3 {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 0.25rem;
+         }
+
+         .switch-info p {
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+         }
+
+         .switch-toggle {
+            position: relative;
+            width: 3.5rem;
+            height: 2rem;
+            background: var(--bg-tertiary);
+            border-radius: 2rem;
+            cursor: pointer;
+            transition: var(--transition);
+            border: 2px solid var(--border);
+         }
+
+         .switch-toggle.active {
+            background: var(--success);
+            border-color: var(--success);
+         }
+
+         .switch-toggle::after {
+            content: "";
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 1.25rem;
+            height: 1.25rem;
+            background: white;
+            border-radius: 50%;
+            transition: var(--transition);
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+         }
+
+         .switch-toggle.active::after {
+            transform: translateX(1.5rem);
+         }
+
+         .switch-status {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.75rem 1rem;
+            background: var(--bg-tertiary);
+            border-radius: 0.75rem;
+            font-size: 0.875rem;
+            font-weight: 500;
+         }
+
+         .status-dot {
+            width: 0.5rem;
+            height: 0.5rem;
+            border-radius: 50%;
+            background: var(--text-secondary);
+         }
+
+         .status-dot.on {
+            background: var(--success);
+            animation: pulse 2s infinite;
+         }
+
+         @keyframes pulse {
+            0%,
+            100% {
+               opacity: 1;
+            }
+            50% {
+               opacity: 0.5;
+            }
+         }
+
+         .master-controls {
+            background: var(--bg-secondary);
+            border-radius: 1.5rem;
+            padding: 2rem;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+         }
+
+         .master-controls h2 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 1.5rem;
+            text-align: center;
+         }
+
+         .master-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+         }
+
+         .master-btn {
+            padding: 1rem 1.5rem;
+            border: none;
+            border-radius: 0.75rem;
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            position: relative;
+         }
+
+         .master-btn.on {
+            background: var(--success);
+            color: white;
+         }
+
+         .master-btn.off {
+            background: var(--danger);
+            color: white;
+         }
+
+         .master-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: var(--shadow);
+         }
+
+         .master-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+         }
+
+         .connection-indicator {
+            position: fixed;
+            top: 1rem;
+            right: 1rem;
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            font-size: 0.875rem;
+            font-weight: 500;
+            z-index: 1000;
+            transition: var(--transition);
+         }
+
+         .connection-indicator.connected {
+            background: var(--success);
+            color: white;
+         }
+
+         .connection-indicator.disconnected {
+            background: var(--danger);
+            color: white;
+         }
+
+         .hidden {
+            display: none !important;
+         }
+
+         @media (max-width: 768px) {
+            .container {
+               padding: 1rem;
+            }
+
+            .header {
+               flex-direction: column;
+               gap: 1rem;
+               text-align: center;
+            }
+
+            .controls-grid {
+               grid-template-columns: 1fr;
+            }
+
+            .master-buttons {
+               grid-template-columns: 1fr;
+            }
+
+            .login-box,
+            .change-password-box {
+               padding: 2rem;
+               margin: 1rem;
+            }
+         }
+
+         .fade-in {
+            animation: fadeIn 0.5s ease-out;
+         }
+
+         @keyframes fadeIn {
+            from {
+               opacity: 0;
+               transform: translateY(20px);
+            }
+            to {
+               opacity: 1;
+               transform: translateY(0);
+            }
+         }
+
+         .success-message {
+            color: var(--success);
+            font-size: 0.875rem;
+            margin-top: 0.5rem;
+            text-align: center;
+         }
+      </style>
+      <!-- MQTT.js (browser version) -->
+      <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+   </head>
+   <body data-theme="light">
+      <div class="connection-indicator disconnected" id="connectionStatus">● Disconnected</div>
+
+      <!-- Login Page -->
+      <div id="loginPage">
+         <div class="login-container">
+            <div class="login-box fade-in">
+               <div class="login-header">
+                  <h1>🏠 Smart Home</h1>
+                  <p>Sign in to access your controls</p>
+               </div>
+               <form id="loginForm">
+                  <div class="form-group">
+                     <label class="form-label">Username</label>
+                     <input
+                        type="text"
+                        id="username"
+                        class="form-input"
+                        placeholder="Enter username"
+                        required
+                     />
+                  </div>
+                  <div class="form-group">
+                     <label class="form-label">Password</label>
+                     <input
+                        type="password"
+                        id="password"
+                        class="form-input"
+                        placeholder="Enter password"
+                        required
+                     />
+                  </div>
+                  <div class="form-checkbox">
+                     <input type="checkbox" id="rememberMe" />
+                     <label for="rememberMe">Remember Me</label>
+                  </div>
+                  <button
+                     type="submit"
+                     class="btn btn-primary"
+                     style="width: 100%; justify-content: center"
+                  >
+                     🔐 Sign In
+                  </button>
+                  <div id="loginError" class="error-message"></div>
+               </form>
+            </div>
+         </div>
+      </div>
+
+      <!-- Main Dashboard -->
+      <div id="mainPage" class="hidden">
+         <div class="container">
+            <header class="header fade-in">
+               <div class="logo">
+                  <div class="logo-icon">🏠</div>
+                  <div class="logo-text">Smart Home Control</div>
+               </div>
+               <div class="header-controls">
+                  <div class="theme-toggle">
+                     <button class="theme-toggle-btn active" onclick="setTheme('light')">
+                        ☀️ Light
+                     </button>
+                     <button class="theme-toggle-btn" onclick="setTheme('dark')">🌙 Dark</button>
+                  </div>
+                  <button class="btn btn-secondary" onclick="showChangePassword()">
+                     ⚙️ Change Credentials
+                  </button>
+                  <button class="btn btn-danger" onclick="logout()">🚪 Logout</button>
+               </div>
+            </header>
+
+            <div class="status-bar fade-in">
+               <div class="status-grid">
+                  <div class="status-item">
+                     <div class="status-icon connected">📶</div>
+                     <div class="status-text">
+                        <h3>Connection</h3>
+                        <p id="brokerStatus">Connecting...</p>
+                     </div>
+                  </div>
+                  <div class="status-item">
+                     <div class="status-icon info">⚡</div>
+                     <div class="status-text">
+                        <h3>Active Relays</h3>
+                        <p id="activeCount">0 of 4</p>
+                     </div>
+                  </div>
+                  <div class="status-item">
+                     <div class="status-icon info">🕒</div>
+                     <div class="status-text">
+                        <h3>Last Update</h3>
+                        <p id="lastUpdate">Just now</p>
+                     </div>
+                  </div>
+               </div>
+            </div>
+
+            <div class="controls-grid fade-in">
+               <div class="switch-card" id="switch1">
+                  <div class="switch-header">
+                     <div class="switch-info">
+                        <h3>Living Room Lights</h3>
+                        <p>Relay 1</p>
+                     </div>
+                     <div class="switch-toggle" onclick="toggleSwitch(1)"></div>
+                  </div>
+                  <div class="switch-status">
+                     <div class="status-dot"></div>
+                     <span>OFF</span>
+                  </div>
+               </div>
+
+               <div class="switch-card" id="switch2">
+                  <div class="switch-header">
+                     <div class="switch-info">
+                        <h3>Bedroom Fan</h3>
+                        <p>Relay 2</p>
+                     </div>
+                     <div class="switch-toggle" onclick="toggleSwitch(2)"></div>
+                  </div>
+                  <div class="switch-status">
+                     <div class="status-dot"></div>
+                     <span>OFF</span>
+                  </div>
+               </div>
+
+               <div class="switch-card" id="switch3">
+                  <div class="switch-header">
+                     <div class="switch-info">
+                        <h3>Kitchen Appliances</h3>
+                        <p>Relay 3</p>
+                     </div>
+                     <div class="switch-toggle" onclick="toggleSwitch(3)"></div>
+                  </div>
+                  <div class="switch-status">
+                     <div class="status-dot"></div>
+                     <span>OFF</span>
+                  </div>
+               </div>
+
+               <div class="switch-card" id="switch4">
+                  <div class="switch-header">
+                     <div class="switch-info">
+                        <h3>Garden Lights</h3>
+                        <p>Relay 4</p>
+                     </div>
+                     <div class="switch-toggle" onclick="toggleSwitch(4)"></div>
+                  </div>
+                  <div class="switch-status">
+                     <div class="status-dot"></div>
+                     <span>OFF</span>
+                  </div>
+               </div>
+            </div>
+
+            <div class="master-controls fade-in">
+               <h2>Master Controls</h2>
+               <div class="master-buttons">
+                  <button class="master-btn on" id="allOnBtn" onclick="allSwitchesOn()">
+                     ⚡ Turn All ON
+                  </button>
+                  <button class="master-btn off" id="allOffBtn" onclick="allSwitchesOff()">
+                     🔌 Turn All OFF
+                  </button>
+               </div>
+            </div>
+         </div>
+      </div>
+
+      <!-- Change Password Page -->
+      <div id="changePasswordPage" class="hidden">
+         <div class="change-password-container">
+            <div class="change-password-box fade-in">
+               <div class="login-header">
+                  <h1>⚙️ Change Credentials</h1>
+                  <p>Update your username and password</p>
+               </div>
+               <form id="changePasswordForm">
+                  <div class="form-group">
+                     <label class="form-label">Current Password</label>
+                     <input
+                        type="password"
+                        id="currentPassword"
+                        class="form-input"
+                        placeholder="Enter current password"
+                        required
+                     />
+                  </div>
+                  <div class="form-group">
+                     <label class="form-label">New Username</label>
+                     <input
+                        type="text"
+                        id="newUsername"
+                        class="form-input"
+                        placeholder="Enter new username"
+                        required
+                     />
+                  </div>
+                  <div class="form-group">
+                     <label class="form-label">New Password</label>
+                     <input
+                        type="password"
+                        id="newPassword"
+                        class="form-input"
+                        placeholder="Enter new password"
+                        required
+                     />
+                  </div>
+                  <div class="form-group">
+                     <label class="form-label">Confirm New Password</label>
+                     <input
+                        type="password"
+                        id="confirmPassword"
+                        class="form-input"
+                        placeholder="Confirm new password"
+                        required
+                     />
+                  </div>
+                  <div style="display: flex; gap: 1rem">
+                     <button
+                        type="button"
+                        class="btn btn-secondary"
+                        onclick="showMainPage()"
+                        style="flex: 1; justify-content: center"
+                     >
+                        ← Back
+                     </button>
+                     <button
+                        type="submit"
+                        class="btn btn-primary"
+                        style="flex: 1; justify-content: center"
+                     >
+                        💾 Update
+                     </button>
+                  </div>
+                  <div id="changePasswordError" class="error-message"></div>
+                  <div id="changePasswordSuccess" class="success-message"></div>
+               </form>
+            </div>
+         </div>
+      </div>
+
+      <script>
+         // ========== Authentication System ==========
+         let credentials = {
+            username: "admin",
+            password: "admin",
+         };
+
+         // Check if user is remembered
+         function checkRememberedUser() {
+            const remembered = getCookie("rememberMe");
+            if (remembered === "true") {
+               showMainPage();
+               return true;
+            }
+            return false;
+         }
+
+         // Cookie functions
+         function setCookie(name, value, days) {
+            const expires = new Date();
+            expires.setTime(expires.getTime() + days * 24 * 60 * 60 * 1000);
+            document.cookie = `${name}=${value};expires=${expires.toUTCString()};path=/`;
+         }
+
+         function getCookie(name) {
+            const nameEQ = name + "=";
+            const ca = document.cookie.split(";");
+            for (let i = 0; i < ca.length; i++) {
+               let c = ca[i];
+               while (c.charAt(0) === " ") c = c.substring(1, c.length);
+               if (c.indexOf(nameEQ) === 0) return c.substring(nameEQ.length, c.length);
+            }
+            return null;
+         }
+
+         function deleteCookie(name) {
+            document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;`;
+         }
+
+         // Login form handler
+         document.getElementById("loginForm").addEventListener("submit", function (e) {
+            e.preventDefault();
+
+            const username = document.getElementById("username").value;
+            const password = document.getElementById("password").value;
+            const rememberMe = document.getElementById("rememberMe").checked;
+            const errorDiv = document.getElementById("loginError");
+
+            if (username === credentials.username && password === credentials.password) {
+               if (rememberMe) {
+                  setCookie("rememberMe", "true", 30); // Remember for 30 days
+               }
+               showMainPage();
+               errorDiv.textContent = "";
+            } else {
+               errorDiv.textContent = "Invalid username or password";
+            }
+         });
+
+         // Change password form handler
+         document.getElementById("changePasswordForm").addEventListener("submit", function (e) {
+            e.preventDefault();
+
+            const currentPassword = document.getElementById("currentPassword").value;
+            const newUsername = document.getElementById("newUsername").value;
+            const newPassword = document.getElementById("newPassword").value;
+            const confirmPassword = document.getElementById("confirmPassword").value;
+            const errorDiv = document.getElementById("changePasswordError");
+            const successDiv = document.getElementById("changePasswordSuccess");
+
+            // Clear previous messages
+            errorDiv.textContent = "";
+            successDiv.textContent = "";
+
+            // Validate current password
+            if (currentPassword !== credentials.password) {
+               errorDiv.textContent = "Current password is incorrect";
+               return;
+            }
+
+            // Validate new passwords match
+            if (newPassword !== confirmPassword) {
+               errorDiv.textContent = "New passwords do not match";
+               return;
+            }
+
+            // Validate password length
+            if (newPassword.length < 3) {
+               errorDiv.textContent = "Password must be at least 3 characters long";
+               return;
+            }
+
+            // Update credentials
+            credentials.username = newUsername;
+            credentials.password = newPassword;
+
+            successDiv.textContent = "Credentials updated successfully!";
+
+            // Clear form
+            document.getElementById("changePasswordForm").reset();
+
+            // Auto-redirect after 2 seconds
+            setTimeout(() => {
+               showMainPage();
+            }, 2000);
+         });
+
+         // Page navigation functions
+         function showLoginPage() {
+            document.getElementById("loginPage").classList.remove("hidden");
+            document.getElementById("mainPage").classList.add("hidden");
+            document.getElementById("changePasswordPage").classList.add("hidden");
+         }
+
+         function showMainPage() {
+            document.getElementById("loginPage").classList.add("hidden");
+            document.getElementById("mainPage").classList.remove("hidden");
+            document.getElementById("changePasswordPage").classList.add("hidden");
+
+            // Initialize MQTT connection when showing main page
+            if (!client || !client.connected) {
+               initializeMQTT();
+            }
+         }
+
+         function showChangePassword() {
+            document.getElementById("loginPage").classList.add("hidden");
+            document.getElementById("mainPage").classList.add("hidden");
+            document.getElementById("changePasswordPage").classList.remove("hidden");
+         }
+
+         function logout() {
+            deleteCookie("rememberMe");
+            showLoginPage();
+            // Disconnect MQTT
+            if (client && client.connected) {
+               client.end();
+            }
+         }
+
+         // ========== MQTT System (Original Code) ==========
+         const MQTT_BROKER = "wss://1494998b45794f319ee0dae0290dab09.s1.eu.hivemq.cloud:8884/mqtt";
+         const MQTT_USER = "smartMultiPlug";
+         const MQTT_PASS = "smartMultiPlug1221";
+
+         const controlTopics = {
+            1: "home/relay1",
+            2: "home/relay2",
+            3: "home/relay3",
+            4: "home/relay4",
+         };
+         const statusTopic = "home/status";
+
+         // Switch states
+         let switchStates = { 1: false, 2: false, 3: false, 4: false };
+         let client = null;
+         let sequentialOperationInProgress = false;
+
+         // Initialize MQTT connection
+         function initializeMQTT() {
+            const options = {
+               username: MQTT_USER,
+               password: MQTT_PASS,
+               clean: true,
+               reconnectPeriod: 2000,
+            };
+
+            client = mqtt.connect(MQTT_BROKER, options);
+
+            client.on("connect", () => {
+               console.log("Connected to HiveMQ Cloud");
+               document.getElementById("connectionStatus").className =
+                  "connection-indicator connected";
+               document.getElementById("connectionStatus").textContent = "● Connected";
+               document.getElementById("brokerStatus").textContent = "Online";
+
+               client.subscribe(statusTopic, (err) => {
+                  if (!err) {
+                     console.log("Subscribed to status topic");
+                  }
+               });
+            });
+
+            client.on("error", (err) => {
+               console.error("MQTT Error:", err);
+            });
+
+            client.on("reconnect", () => {
+               console.log("Reconnecting...");
+               document.getElementById("connectionStatus").className =
+                  "connection-indicator disconnected";
+               document.getElementById("connectionStatus").textContent = "● Reconnecting...";
+            });
+
+            client.on("message", (topic, message) => {
+               console.log(`Message from ${topic}: ${message.toString()}`);
+
+               if (topic === statusTopic) {
+                  const statusMsg = message.toString();
+                  if (statusMsg.includes("Living Room")) {
+                     updateSwitchUI(1, statusMsg.includes("ON"));
+                  } else if (statusMsg.includes("Bedroom Fan")) {
+                     updateSwitchUI(2, statusMsg.includes("ON"));
+                  } else if (statusMsg.includes("Kitchen")) {
+                     updateSwitchUI(3, statusMsg.includes("ON"));
+                  } else if (statusMsg.includes("Garden")) {
+                     updateSwitchUI(4, statusMsg.includes("ON"));
+                  }
+                  updateActiveCount();
+                  updateLastUpdateTime();
+               }
+            });
+         }
+
+         // Toggle individual switch
+         function toggleSwitch(switchNumber) {
+            if (sequentialOperationInProgress) return;
+
+            const newState = !switchStates[switchNumber];
+            const payload = newState ? "ON" : "OFF";
+            client.publish(controlTopics[switchNumber], payload);
+            updateSwitchUI(switchNumber, newState);
+            updateActiveCount();
+            updateLastUpdateTime();
+         }
+
+         // Update switch UI
+         function updateSwitchUI(switchNumber, isOn) {
+            switchStates[switchNumber] = isOn;
+            const switchCard = document.getElementById(`switch${switchNumber}`);
+            const toggle = switchCard.querySelector(".switch-toggle");
+            const statusDot = switchCard.querySelector(".status-dot");
+            const statusText = switchCard.querySelector(".switch-status span");
+
+            if (isOn) {
+               toggle.classList.add("active");
+               statusDot.classList.add("on");
+               statusText.textContent = "ON";
+               switchCard.classList.add("active");
+            } else {
+               toggle.classList.remove("active");
+               statusDot.classList.remove("on");
+               statusText.textContent = "OFF";
+               switchCard.classList.remove("active");
+            }
+         }
+
+         // Sequential master controls
+         async function allSwitchesOn() {
+            if (sequentialOperationInProgress) return;
+
+            sequentialOperationInProgress = true;
+            const allOnBtn = document.getElementById("allOnBtn");
+            const allOffBtn = document.getElementById("allOffBtn");
+
+            allOnBtn.disabled = true;
+            allOffBtn.disabled = true;
+            allOnBtn.textContent = "⏳ Turning ON...";
+
+            for (let i = 1; i <= 4; i++) {
+               client.publish(controlTopics[i], "ON");
+               updateSwitchUI(i, true);
+               updateActiveCount();
+               updateLastUpdateTime();
+
+               if (i < 4) {
+                  // Don't delay after the last switch
+                  await new Promise((resolve) => setTimeout(resolve, 300));
+               }
+            }
+
+            allOnBtn.disabled = false;
+            allOffBtn.disabled = false;
+            allOnBtn.textContent = "⚡ Turn All ON";
+            sequentialOperationInProgress = false;
+         }
+
+         async function allSwitchesOff() {
+            if (sequentialOperationInProgress) return;
+
+            sequentialOperationInProgress = true;
+            const allOnBtn = document.getElementById("allOnBtn");
+            const allOffBtn = document.getElementById("allOffBtn");
+
+            allOnBtn.disabled = true;
+            allOffBtn.disabled = true;
+            allOffBtn.textContent = "⏳ Turning OFF...";
+
+            for (let i = 1; i <= 4; i++) {
+               client.publish(controlTopics[i], "OFF");
+               updateSwitchUI(i, false);
+               updateActiveCount();
+               updateLastUpdateTime();
+
+               if (i < 4) {
+                  // Don't delay after the last switch
+                  await new Promise((resolve) => setTimeout(resolve, 300));
+               }
+            }
+
+            allOnBtn.disabled = false;
+            allOffBtn.disabled = false;
+            allOffBtn.textContent = "🔌 Turn All OFF";
+            sequentialOperationInProgress = false;
+         }
+
+         // Update active count
+         function updateActiveCount() {
+            const activeCount = Object.values(switchStates).filter((s) => s).length;
+            document.getElementById("activeCount").textContent = `${activeCount} of 4`;
+         }
+
+         // Update last update time
+         function updateLastUpdateTime() {
+            const now = new Date();
+            const timeString = now.toLocaleTimeString([], {
+               hour: "2-digit",
+               minute: "2-digit",
+            });
+            document.getElementById("lastUpdate").textContent = timeString;
+         }
+
+         // Theme management
+         function setTheme(theme) {
+            document.body.setAttribute("data-theme", theme);
+            document
+               .querySelectorAll(".theme-toggle-btn")
+               .forEach((btn) => btn.classList.remove("active"));
+            event.target.classList.add("active");
+         }
+
+         function loadTheme() {
+            const savedTheme = getCookie("theme") || "light";
+            document.body.setAttribute("data-theme", savedTheme);
+            const activeBtn =
+               savedTheme === "light"
+                  ? document.querySelector(".theme-toggle-btn[onclick=\"setTheme('light')\"]")
+                  : document.querySelector(".theme-toggle-btn[onclick=\"setTheme('dark')\"]");
+            if (activeBtn) {
+               document
+                  .querySelectorAll(".theme-toggle-btn")
+                  .forEach((btn) => btn.classList.remove("active"));
+               activeBtn.classList.add("active");
+            }
+         }
+
+         // Enhanced setTheme to save preference
+         function setTheme(theme) {
+            document.body.setAttribute("data-theme", theme);
+            document
+               .querySelectorAll(".theme-toggle-btn")
+               .forEach((btn) => btn.classList.remove("active"));
+            event.target.classList.add("active");
+            setCookie("theme", theme, 365); // Save theme preference for 1 year
+         }
+
+         // Initialize application
+         document.addEventListener("DOMContentLoaded", function () {
+            loadTheme();
+
+            if (!checkRememberedUser()) {
+               showLoginPage();
+            } else {
+               updateActiveCount();
+               updateLastUpdateTime();
+            }
+         });
+      </script>
+   </body>
+</html>
